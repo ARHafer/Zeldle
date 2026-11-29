@@ -10,7 +10,6 @@ import './GamePage.css';
 /* 
  * (The [still] ever growing) TODO: 
  * ADD FRONTEND DESIGN AND FEATURES TO THE PLANNING DOC SO I DON'T KEEP UPDATING THIS AS I THINK OF THINGS ;-;
- * Make feedback grid rows appear as user guesses.
  * Improve error handling.
  * Add pop-ups for game win / loss.
  * Add health meter.
@@ -47,7 +46,7 @@ function GamePage() {
   return (
   <main className='game-page'>
 
-    <FeedbackGrid guessHistory={game?.guessHistory ?? []}/>
+    <FeedbackGrid guessHistory={game?.guessHistory ?? []} gameState={game?.gameState}/>
     <ItemList items={items} guessedIds={game?.guessedIds ?? []} isGuessLoading={isGuessLoading} isLoadedFromServer={isItemListLoadedFromServer} onCellClick={handleCellClick}/>
 
   </main>

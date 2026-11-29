@@ -1,11 +1,23 @@
 import FeedbackGridRow from "./FeedbackGridRow";
 import type { Feedback } from "../../types/Feedback";
+import type { GameState } from "../../types/GameState";
 
 import './FeedbackGrid.css';
 
-export default function FeedbackGrid(props: { guessHistory: (Feedback | null)[] }) {
+const MAX_GUESSES = 6;
 
-    const rows = Array.from({ length: 6 }, (_, i) => props.guessHistory[i] ?? null);
+export default function FeedbackGrid(props: { guessHistory: (Feedback | null)[], gameState: GameState | undefined }) {
+
+    function getNumOfRows(): number {
+        if (props.gameState === undefined) return 1;
+
+        const numOfGuesses = MAX_GUESSES - props.gameState.guessesRemaining
+
+        if (props.gameState.gameStatus === 'IN_PROGRESS') return numOfGuesses + 1;
+        else return numOfGuesses; // Don't add the extra row if the game ended.
+    }
+
+    const rows: (Feedback | null)[] = Array.from({ length: getNumOfRows() }, (_, i) => props.guessHistory[i] ?? null);
 
     return(
         <div className='feedback-grid-wrapper'>
