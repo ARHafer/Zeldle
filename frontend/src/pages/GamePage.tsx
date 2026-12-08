@@ -1,16 +1,16 @@
+import { useState } from 'react';
+import { usePreloadItemImages } from '../hooks/usePreloadImages.ts';
 import ItemList from '../components/ItemList/ItemList';
 import FeedbackGrid from '../components/FeedbackGrid/FeedbackGrid';
+import DebugMenu from '../components/DebugMenu/DebugMenu.tsx';
 import useItems from '../hooks/useItems';
 import useGuess from '../hooks/useGuess'
 import useGame from '../hooks/useGame'
-import { usePreloadItemImages } from '../hooks/usePreloadImages.ts';
 
 import './GamePage.css';
 
 /* 
  * (The [still] ever growing) TODO: 
- * ADD FRONTEND DESIGN AND FEATURES TO THE PLANNING DOC SO I DON'T KEEP UPDATING THIS AS I THINK OF THINGS ;-;
- * Improve error handling.
  * Add pop-ups for game win / loss.
  * Add health meter.
  * Add contact / bug-reporting functionality.
@@ -25,9 +25,11 @@ import './GamePage.css';
 
 function GamePage() {
 
-  const { items, isItemListLoadedFromServer } = useItems();
+  const { items, isItemListLoadedFromServer, itemError } = useItems();
   const { guessItem, isGuessLoading } = useGuess();
-  const { updateGameCache, game, isGameLoading } = useGame();
+  const { updateGameCache, game, isGameLoading, gameError } = useGame();
+  const [debugMenuOpen, setDebugMenuOpen] = useState(false);
+  const errorOccurred: boolean = itemError !== undefined || gameError !== undefined;
 
   usePreloadItemImages(items);
 
@@ -44,12 +46,15 @@ function GamePage() {
   }
 
   return (
-  <main className='game-page'>
+    <main className={`game-page${errorOccurred ? ' error' : ''}`}>
 
-    <FeedbackGrid guessHistory={game?.guessHistory ?? []} gameState={game?.gameState}/>
-    <ItemList items={items} guessedIds={game?.guessedIds ?? []} isGuessLoading={isGuessLoading} isLoadedFromServer={isItemListLoadedFromServer} onCellClick={handleCellClick}/>
+      {errorOccurred || debugMenuOpen ? <DebugMenu itemError={itemError} gameError={gameError}/> : ''}
 
-  </main>
+      <FeedbackGrid guessHistory={game?.guessHistory ?? []} gameState={game?.gameState}/>
+      <ItemList items={items} guessedIds={game?.guessedIds ?? []} isGuessLoading={isGuessLoading} isLoadedFromServer={isItemListLoadedFromServer} 
+      errorOccurred={errorOccurred} debugMenuOpen={debugMenuOpen} setDebugMenuOpen={setDebugMenuOpen} onCellClick={handleCellClick}/>
+
+    </main>
   )
 }
 

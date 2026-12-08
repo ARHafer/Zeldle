@@ -11,7 +11,7 @@ public class CustomExceptionHandler {
     @ExceptionHandler(NoSuchItemException.class)
     public ProblemDetail handleNoSuchItemException(NoSuchItemException e) {
         ProblemDetail response = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
-        response.setTitle("No Such Item Exists");
+        response.setTitle("ERROR 1: NO SUCH ITEM");
 
         return response;
     }
@@ -19,7 +19,7 @@ public class CustomExceptionHandler {
     @ExceptionHandler(DuplicateGuessException.class)
     public ProblemDetail handleItemPreviouslyGuessedException(DuplicateGuessException e) {
         ProblemDetail response = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage()); // A 409 seems the most appropriate.
-        response.setTitle("Item Was Previously Guessed");
+        response.setTitle("ERROR 2: ITEM PREVIOUSLY GUESSED");
 
         return response;
     }
@@ -27,15 +27,23 @@ public class CustomExceptionHandler {
     @ExceptionHandler(GameOverException.class)
     public ProblemDetail handleGameOverException(GameOverException e) {
         ProblemDetail response = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
-        response.setTitle("Game Over");
+        response.setTitle("ERROR 3: GAME OVER");
 
         return response;
     }
 
-    @ExceptionHandler
+    @ExceptionHandler(EmptyItemsTableException.class)
+    public ProblemDetail handleEmptyItemsTableException(EmptyItemsTableException e) {
+        ProblemDetail response = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+        response.setTitle("FATAL ERROR 1: EMPTY ITEMS TABLE");
+
+        return response;
+    }
+
+    @ExceptionHandler(GameInitializationException.class)
     public ProblemDetail handleGameInitializationException(GameInitializationException e) {
         ProblemDetail response = ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, e.getMessage());
-        response.setTitle("Game Initialization Error");
+        response.setTitle("FATAL ERROR 2: GAME INITIALIZATION FAILURE");
 
         return response;
     }

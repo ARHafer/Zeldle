@@ -12,7 +12,9 @@ export async function initializeGame(): Promise<Game> {
 
     if (!response.ok) {
             const error: ProblemDetail = await response.json();
-            console.error(error.title + ": " + error.detail);
+            console.error(error.title + " | " + error.detail);
+
+            throw new Error(error.title + "\n" + error.detail);
         }
 
     return response.json();

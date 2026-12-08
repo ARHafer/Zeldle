@@ -7,7 +7,8 @@ import type { Guess } from "../types/Guess";
 export default function useGame() {
 
     const [game, setGame] = useState<Game | null>(loadCachedGame);
-    const [isGameLoading, setIsLoading] = useState(true); // To prevent players from guesses before the actual game is loaded.
+    const [isGameLoading, setIsLoading] = useState<boolean>(true); // To prevent players from guesses before the actual game is loaded.
+    const [gameError, setError] = useState<string | undefined>(undefined);
 
     function updateGameCache(guessedId: number, guess: Guess): void {
         setGame(currentGame => {
@@ -16,7 +17,9 @@ export default function useGame() {
                 return currentGame;
             }
 
-            const updatedGame: Game = { ...currentGame,
+            const updatedGame: Game = { 
+                ...currentGame,
+                gameState: guess.gameState,
                 guessedIds: [...currentGame.guessedIds, guessedId],
                 guessHistory: [...currentGame.guessHistory, guess.feedback]
             };
@@ -27,12 +30,16 @@ export default function useGame() {
     }
 
     useEffect(() => {
-            initializeGame().then(game => {
-                setGame(game);
-                cacheGame(game);
-                setIsLoading(false);
-            })
-        }, []);
+        initializeGame().then(game => {
+        setGame(game);
+        cacheGame(game);
+        setIsLoading(false);
 
-    return { updateGameCache, game, isGameLoading }
+        }).catch((error) => {
+            if (error instanceof Error) setError(error.message);
+        });
+        
+    }, []);
+
+    return { updateGameCache, game, isGameLoading, gameError }
 }

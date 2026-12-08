@@ -7,6 +7,10 @@
     min-height: 100dvh;
 }
 
-.gamepage > * {
+.error {
+    /* Will set the background to a single frame of the soon-to-be background animation, simulating a game crash. */
+}
+
+.game-page > * {
     flex-shrink: 0;
 }

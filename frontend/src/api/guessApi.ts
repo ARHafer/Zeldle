@@ -14,7 +14,8 @@ export async function submitGuess(itemId: number): Promise<Guess> {
 
     if (!response.ok) {
         const error: ProblemDetail = await response.json();
-        throw new Error(error.title + ": " + error.detail);
+        
+        throw new Error(error.title + " | " + error.detail);
     }
 
     return response.json();

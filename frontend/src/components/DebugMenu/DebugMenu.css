@@ -1,0 +1,84 @@
+@font-face {
+  font-family: "OoT-Debug";
+  src: url("/src/assets/fonts/Lexis-Regular.otf") format("opentype");
+}
+
+.debug-menu-container {
+  display: block;
+  position: fixed;
+
+  inset: 0;
+  margin: auto;
+
+  padding-top: 5px;
+  padding-bottom: 5px;
+  padding-right: 5px;
+
+  height: fit-content;
+  max-height: 80%;
+  width: fit-content;
+  max-width: 80%;
+
+  overflow-y: auto;
+  scrollbar-width: none;
+
+  background-color: black;
+
+  color: white;
+  font-family: "OoT-Debug";
+  font-weight: bold;
+  font-size: larger;
+  white-space: normal;
+
+  user-select: none;
+
+  line-height: 20px;
+
+  z-index: 1;
+}
+
+.debug-menu-header {
+  display: flex;
+  justify-content: space-between;
+
+  padding-bottom: 10px;
+}
+
+.debug-menu-header p {
+  font-family: "OoT-Debug";
+  white-space: pre-line;
+}
+
+.debug-menu {
+  display: flex;
+  align-items: flex-start;
+}
+
+.debug-menu p {
+  padding: 0.85em;
+
+  font-family: "OoT-Debug";
+  white-space: pre-line;
+}
+
+.debug-menu-colons {
+  flex: none;
+
+  margin-left: -0.35em;
+
+  white-space: pre;
+}
+
+.debug-menu-textbox {
+  flex: 1;
+}
+
+/* I was debating on even adding color, since the debugger I'm styling off of doesn't.
+   In the end, I decided that I'm taking enough creative liberties as is, and readability is more important than anything else. */
+.bad {
+  color: red;
+}
+
+.good {
+  color: lime;
+}

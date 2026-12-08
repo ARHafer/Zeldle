@@ -7,7 +7,9 @@ import './ItemList.css';
 
 const SCROLL_LENGTH = 280; // In pixels. Probably gonna have to tweak this a lot, so I made it a constant.
 
-export default function ItemList(props: { items: Item[]; guessedIds: number[]; isGuessLoading: boolean; isLoadedFromServer: boolean; onCellClick: (itemId: number) => void; } ) {
+export default function ItemList
+(props: { items: Item[]; guessedIds: number[]; isGuessLoading: boolean; isLoadedFromServer: boolean; errorOccurred: boolean; debugMenuOpen: boolean; 
+    setDebugMenuOpen: React.Dispatch<React.SetStateAction<boolean>>; onCellClick: (itemId: number) => void; } ) {
 
     // Searching //
     const [search, setSearch] = useState('');
@@ -64,7 +66,7 @@ export default function ItemList(props: { items: Item[]; guessedIds: number[]; i
     const searchbarRef = useRef<HTMLInputElement>(null);
     const [searchbarFocused, setSearchbarFocused] = useState(false);
     const [keyboardMode, setKeyboardMode] = useState(false);
-    const { highlightedIndex, setHighlightedIndex } = useKeyboardControls(filteredItems.length, listRef, searchbarRef);
+    const { highlightedIndex, setHighlightedIndex } = useKeyboardControls(filteredItems.length, listRef, searchbarRef, props.debugMenuOpen, props.setDebugMenuOpen);
 
     useEffect(() => {
         listRef.current?.children[highlightedIndex]?.scrollIntoView({ 
@@ -94,7 +96,7 @@ export default function ItemList(props: { items: Item[]; guessedIds: number[]; i
 
     // Display List //
     const isListEmpty: boolean = props.items.length === 0;
-    const listStatus = getListStatus(isListEmpty, props.isLoadedFromServer);
+    const listStatus: ListStatus = getListStatus(isListEmpty, props.isLoadedFromServer, props.errorOccurred);
     const searchDisabled: boolean = listStatus !== 'READY';
     const showErrorMessage: boolean = listStatus === 'LOADING_EMPTY' || listStatus === 'ERROR';
 
@@ -109,8 +111,8 @@ export default function ItemList(props: { items: Item[]; guessedIds: number[]; i
                     {showErrorMessage ? (
 
                     <li className='item-list-error-text'>
-                        {listStatus === 'LOADING_EMPTY' ? 'Now loading, if this is taking a while, please refresh the page or try again later.'
-                        : "An error occurred, and the item list couldn't be loaded. Please try again later."}
+                        {listStatus === 'LOADING_EMPTY' ? 'Now loading... If this is taking a while, please refresh the page.'
+                        : "A fatal error has occured. Read the error screen for more information."}
                     </li>
 
                     ) : (
@@ -158,15 +160,15 @@ export default function ItemList(props: { items: Item[]; guessedIds: number[]; i
 
 type ListStatus = 'READY' | 'LOADING_FULL' | 'LOADING_EMPTY' | 'ERROR'
 
-function getListStatus(listEmpty: boolean, loadedFromServer: boolean): ListStatus {
+function getListStatus(listEmpty: boolean, loadedFromServer: boolean, errorOccurred: boolean): ListStatus {
+    if (errorOccurred) return 'ERROR'; // If a fatal error has occured, print an error message.
     if (listEmpty && !loadedFromServer) return 'LOADING_EMPTY'; // If game isn't loaded and cache is empty, display loading message.
     if (!listEmpty && !loadedFromServer) return 'LOADING_FULL'; // If game isn't loaded but cache is populated, display list with disabled searchbar, cells, & no hover animations.
-    if (listEmpty && loadedFromServer) return 'ERROR'; // If the list is loaded from the server but no items are found, give an error message.
     else return 'READY';
 }
 
 function getSearchbarPlaceholder(status: ListStatus): string {
     if (status === 'LOADING_EMPTY' || status === 'LOADING_FULL') return 'Loading, please wait...';
-    if (status === 'ERROR') return 'An error occurred!';
+    if (status === 'ERROR') return 'FATAL ERROR';
     else return 'Search item list...';
 }
