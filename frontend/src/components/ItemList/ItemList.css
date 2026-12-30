@@ -2,6 +2,10 @@
  * Add animations when hovered / highlighted (fade from normal gradient to hover gradient)
  */
 
+ :root {
+    --minimum-cell-width: 190px;  /* Set to a variable so it can be used in the ItemList component. The lengths I go to avoid magic numbers. */
+ }
+
 .item-list-wrapper {
     position: sticky; /* Item list will ALWAYS be in view. */
 
@@ -102,7 +106,7 @@
     position: relative;
 
     width: auto;
-    min-width: 190px; /* Cells with overflow text revealing their full names when hovered made scrolling feel janky. */
+    min-width: var(--minimum-cell-width); /* Cells with overflow text revealing their full names when hovered made scrolling feel janky. */
     height: 40px;
 
     flex-shrink: 0;
@@ -178,7 +182,7 @@
 }
 
 .item-list-cell:disabled, 
-.item-list-searchbar:disabled,
+.item-list-searchbar-container:has(:disabled),
 .item-list-scroll-button:disabled {
     opacity: 0.5;
 

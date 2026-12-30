@@ -4,10 +4,10 @@ import type { Guess } from "../types/Guess";
 
 export default function useGuess() {
 
-    const [isGuessLoading, setIsLoading] = useState(false); // Users cannot guess again until the promise is fulfilled and the guess registers.
+    const [isGuessLoading, setGuessLoading] = useState(false); // Users cannot guess again until the promise is fulfilled and the guess registers.
 
     async function guessItem(itemId: number): Promise<Guess | null> {
-        setIsLoading(true);
+        setGuessLoading(true);
 
         try {
             return await submitGuess(itemId);
@@ -15,7 +15,7 @@ export default function useGuess() {
             console.log(error);
             return null;
         } finally {
-            setIsLoading(false);
+            setGuessLoading(false);
         }
     }
 

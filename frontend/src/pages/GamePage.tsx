@@ -1,11 +1,11 @@
-import { useState } from 'react';
-import { usePreloadItemImages } from '../hooks/usePreloadImages.ts';
 import ItemList from '../components/ItemList/ItemList';
 import FeedbackGrid from '../components/FeedbackGrid/FeedbackGrid';
-import DebugMenu from '../components/DebugMenu/DebugMenu.tsx';
+import DebugMenu from '../components/DebugMenu/DebugMenu';
+import { usePreloadItemImages } from '../hooks/usePreloadImages';
 import useItems from '../hooks/useItems';
 import useGuess from '../hooks/useGuess'
 import useGame from '../hooks/useGame'
+import useDebugMenu from '../hooks/useDebugMenu';
 
 import './GamePage.css';
 
@@ -13,11 +13,11 @@ import './GamePage.css';
  * (The [still] ever growing) TODO: 
  * Add pop-ups for game win / loss.
  * Add health meter.
- * Add contact / bug-reporting functionality.
  * Finish FeedbackGrid styling (game release arrows & animations).
  * Beta styling & sound effects for rest of site.
- * Fix guess ordering.
- * Final debugging and code clean-up.
+ * Fix guess ordering -- It's a frontend issue, seems to be ordering by item ID when loading from cache.
+ * Debugging and code clean-up!!!
+ * Add contact / bug-reporting functionality.
  * Redesign mobile UI.
  * Final revision for beta styling.
  * Beta release!!!
@@ -25,34 +25,35 @@ import './GamePage.css';
 
 function GamePage() {
 
-  const { items, isItemListLoadedFromServer, itemError } = useItems();
+  const { items, areItemsLoadedFromServer, itemError } = useItems();
   const { guessItem, isGuessLoading } = useGuess();
-  const { updateGameCache, game, isGameLoading, gameError } = useGame();
-  const [debugMenuOpen, setDebugMenuOpen] = useState(false);
-  const errorOccurred: boolean = itemError !== undefined || gameError !== undefined;
+  const { updateGameCache, game, isGameLoading, isGameOver, gameError, targetItem } = useGame();
+  const { wasDebugCodeEntered } = useDebugMenu();
+
+  const hasErrorOccurred: boolean = itemError !== undefined || gameError !== undefined;
 
   usePreloadItemImages(items);
 
   async function handleCellClick(itemId: number): Promise<void> {
-    if (isGameLoading || game == null || game.guessedIds.includes(itemId)) {
+    if (isGuessLoading || isGameLoading || game?.guessedIds.includes(itemId)) {
       return;
     }
 
     const guess = await guessItem(itemId)
  
-    if (guess != null) {
+    if (guess !== null) {
       updateGameCache(itemId, guess);
     }
   }
 
   return (
-    <main className={`game-page${errorOccurred ? ' error' : ''}`}>
+    <main className={`game-page${hasErrorOccurred ? ' error' : ''}`}>
 
-      {errorOccurred || debugMenuOpen ? <DebugMenu itemError={itemError} gameError={gameError}/> : ''}
+      {hasErrorOccurred || wasDebugCodeEntered ? <DebugMenu itemError={itemError} gameError={gameError}/> : ''}
 
       <FeedbackGrid guessHistory={game?.guessHistory ?? []} gameState={game?.gameState}/>
-      <ItemList items={items} guessedIds={game?.guessedIds ?? []} isGuessLoading={isGuessLoading} isLoadedFromServer={isItemListLoadedFromServer} 
-      errorOccurred={errorOccurred} debugMenuOpen={debugMenuOpen} setDebugMenuOpen={setDebugMenuOpen} onCellClick={handleCellClick}/>
+      <ItemList items={items} guessedIds={game?.guessedIds ?? []} areItemsLoadedFromServer={areItemsLoadedFromServer} hasErrorOccurred={hasErrorOccurred} 
+      areControlsEnabled={!isGameOver && !wasDebugCodeEntered} onCellClick={handleCellClick}/>
 
     </main>
   )

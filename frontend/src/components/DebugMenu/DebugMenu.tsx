@@ -8,7 +8,7 @@ export default function DebugMenu(props: {itemError?: string, gameError?: string
     const textboxRef = useRef<HTMLDivElement>(null);
     const [numOfLines, setNumOfLines] = useState(1);
 
-    const headerMessage: string = // I put HTML error codes in place of memory addresses c: 
+    const headerMessage: string = // I put HTTP error codes in place of memory addresses c: 
     props.itemError !== undefined && props.gameError !== undefined ? 'CallBack(3) 00000503 00000503' : // 503 for both, since the only way this'll happen is if the server is down.
     props.itemError !== undefined ? 'CallBack(1) 00000404 00000200' :
     props.gameError !== undefined ? 'CallBack(2) 00000200 00000500' :

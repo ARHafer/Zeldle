@@ -6,7 +6,7 @@ import type { Item } from "../types/Item";
 export default function useItems() {
 
     const [items, setItems] = useState<Item[]>(loadCachedItems);
-    const [isItemListLoadedFromServer, setIsLoaded] = useState<boolean>(false);
+    const [areItemsLoadedFromServer, setItemsLoaded] = useState<boolean>(false);
     const [itemError, setError] = useState<string | undefined>(undefined);
 
     useEffect(() => {
@@ -14,12 +14,12 @@ export default function useItems() {
         getItems().then(items => {
             setItems(items);
             cacheItems(items);
-            setIsLoaded(true);
+            setItemsLoaded(true);
         }).catch((error) => {
             if (error instanceof Error) setError(error.message);
         });
 
      }, []);
 
-    return { items, isItemListLoadedFromServer, itemError }
+    return { items, areItemsLoadedFromServer, itemError }
 }

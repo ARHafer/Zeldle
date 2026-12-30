@@ -1,15 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useKeyboardControls } from '../../hooks/useKeyboardControls';
 import ItemListCell from './ItemListCell';
+import useListNavigation from '../../hooks/useListNavigation';
 import type { Item } from '../../types/Item';
 
 import './ItemList.css';
 
-const SCROLL_LENGTH = 280; // In pixels. Probably gonna have to tweak this a lot, so I made it a constant.
+const MIN_CELL_WIDTH: number = parseFloat(window.getComputedStyle(document.documentElement).getPropertyValue('--minimum-cell-width'));
+const SCROLL_LENGTH: number = MIN_CELL_WIDTH * 2; // The length of 2 cells, barring any longer than the minimum. Close enough, lol.
 
-export default function ItemList
-(props: { items: Item[]; guessedIds: number[]; isGuessLoading: boolean; isLoadedFromServer: boolean; errorOccurred: boolean; debugMenuOpen: boolean; 
-    setDebugMenuOpen: React.Dispatch<React.SetStateAction<boolean>>; onCellClick: (itemId: number) => void; } ) {
+export default function ItemList(props: { items: Item[], guessedIds: number[], areItemsLoadedFromServer: boolean, hasErrorOccurred: boolean, areControlsEnabled: boolean, onCellClick: (itemId: number) => void; } ) {
 
     // Searching //
     const [search, setSearch] = useState('');
@@ -20,8 +19,8 @@ export default function ItemList
     
     // Scrolling //
     const listRef = useRef<HTMLUListElement>(null);
-    const [atListStart, setAtListStart] = useState(true);
-    const [atListEnd, setAtListEnd] = useState(false);
+    const [atListStart, setAtListStart] = useState<boolean>(true);
+    const [atListEnd, setAtListEnd] = useState<boolean>(false);
 
     function scrollList(direction: ('left' | 'right')): void {
         const list = listRef.current;
@@ -33,6 +32,12 @@ export default function ItemList
             left: scrollLength,
             behavior: 'smooth'
         });
+
+        // All of this so the list doesn't jump back too far if the player switches from mouse to keyboard.
+        const indexChange: number = Math.round(scrollLength / MIN_CELL_WIDTH); // 2 cells. I just have this as a calculation because magic number = bad.
+        const lastIndex: number = Math.max(0, filteredItems.length - 1);
+
+        setHighlightedIndex(Math.min(Math.max(highlightedIndex + indexChange, 0), lastIndex));
     }
 
     useEffect(() => { // For disabling scroll buttons if the list cannot be scrolled any further.
@@ -45,8 +50,8 @@ export default function ItemList
             const distanceFromStart = list.scrollLeft;
             const distanceFromEnd = (list.scrollWidth - list.clientWidth) - distanceFromStart;
 
-            setAtListStart(distanceFromStart <= 0);
-            setAtListEnd(distanceFromEnd <= 0);
+            setAtListStart(distanceFromStart <= 1);
+            setAtListEnd(distanceFromEnd <= 1);
         }
 
         const observer = new ResizeObserver(updateScrollBoundaries);
@@ -64,25 +69,28 @@ export default function ItemList
 
     // Keyboard Controls //
     const searchbarRef = useRef<HTMLInputElement>(null);
-    const [searchbarFocused, setSearchbarFocused] = useState(false);
-    const [keyboardMode, setKeyboardMode] = useState(false);
-    const { highlightedIndex, setHighlightedIndex } = useKeyboardControls(filteredItems.length, listRef, searchbarRef, props.debugMenuOpen, props.setDebugMenuOpen);
+    const [isSearchbarFocused, setSearchbarFocused] = useState<boolean>(false);
+    const [isKeyboardBeingUsed, setKeyboardBeingUsed] = useState<boolean>(false);
+    const isKeyboardModeActive: boolean = isKeyboardBeingUsed && props.areControlsEnabled;
+    const { highlightedIndex, setHighlightedIndex } = useListNavigation(filteredItems.length, listRef, searchbarRef, props.areControlsEnabled);
 
     useEffect(() => {
+        if (!isKeyboardModeActive) return;
+
         listRef.current?.children[highlightedIndex]?.scrollIntoView({ 
             inline: 'center',
             block: 'nearest',
             behavior: 'smooth'
          })
-    }, [highlightedIndex]);
+    }, [highlightedIndex, isKeyboardModeActive]);
 
     useEffect(() => { // Reset the highlighted cell if the user searches. (More error prevention more than it is QoL)
         setHighlightedIndex(0);
     }, [search]);
 
     useEffect(() => { // Multiple cells can't be highlighted with both the keyboard and mouse.
-        const keyPressed = () => setKeyboardMode(true);
-        const mouseMoved = () => setKeyboardMode(false);
+        const keyPressed = () => setKeyboardBeingUsed(true);
+        const mouseMoved = () => setKeyboardBeingUsed(false);
 
         window.addEventListener('keydown', keyPressed);
         window.addEventListener('mousemove', mouseMoved);
@@ -91,24 +99,24 @@ export default function ItemList
             window.removeEventListener('keydown', keyPressed);
             window.removeEventListener('mousemove', mouseMoved);
         }
-    }, []);
+    }, [isKeyboardModeActive]);
 
 
     // Display List //
     const isListEmpty: boolean = props.items.length === 0;
-    const listStatus: ListStatus = getListStatus(isListEmpty, props.isLoadedFromServer, props.errorOccurred);
-    const searchDisabled: boolean = listStatus !== 'READY';
-    const showErrorMessage: boolean = listStatus === 'LOADING_EMPTY' || listStatus === 'ERROR';
+    const listStatus: ListStatus = getListStatus(isListEmpty, props.areItemsLoadedFromServer, props.hasErrorOccurred, props.areControlsEnabled);
+    const isSearchDisabled: boolean = listStatus !== 'READY';
+    const isErrorMessageShown: boolean = listStatus === 'LOADING_EMPTY' || listStatus === 'ERROR';
 
     return (
         <div className='item-list-wrapper'>
 
             <div className='item-list-container'>
 
-                <ul className={`item-list${keyboardMode && !searchbarFocused ? ' keyboard-mode' : ''}`}
+                <ul className={`item-list${isKeyboardModeActive && !isSearchbarFocused ? ' keyboard-mode' : ''}`}
                 ref={listRef}>
 
-                    {showErrorMessage ? (
+                    {isErrorMessageShown ? (
 
                     <li className='item-list-error-text'>
                         {listStatus === 'LOADING_EMPTY' ? 'Now loading... If this is taking a while, please refresh the page.'
@@ -119,8 +127,8 @@ export default function ItemList
 
                     filteredItems.map((item, idx) => (
                         <li key={item.id}
-                        className={keyboardMode && !searchbarFocused && idx === highlightedIndex ? 'highlighted' : ''}> 
-                        <ItemListCell item={item} guessedIds={props.guessedIds} isGuessLoading={props.isGuessLoading} isLoadedFromServer={props.isLoadedFromServer} onCellClick={props.onCellClick}/>
+                        className={isKeyboardModeActive && !isSearchbarFocused && idx === highlightedIndex ? 'highlighted' : ''}> 
+                        <ItemListCell item={item} guessedIds={props.guessedIds} isCellDisabled={!props.areItemsLoadedFromServer || !props.areControlsEnabled} onCellClick={props.onCellClick}/>
                         </li>))
                     )}
 
@@ -132,16 +140,16 @@ export default function ItemList
 
                 <button className='item-list-scroll-button'
                 onClick={() => scrollList('left')}
-                disabled={showErrorMessage || atListStart}>←</button>
+                disabled={isErrorMessageShown || atListStart || !props.areControlsEnabled}>←</button>
 
-                    <div className={`item-list-searchbar-container${searchDisabled ? ' no-hover' : ''}`}>
+                    <div className={`item-list-searchbar-container${isSearchDisabled ? ' no-hover' : ''}`}>
 
                         <input className='item-list-searchbar'
                         ref={searchbarRef}
                         type='text'
                         placeholder={getSearchbarPlaceholder(listStatus)}
                         value={search}
-                        disabled={searchDisabled}
+                        disabled={isSearchDisabled}
                         onChange={(event) => setSearch(event.target.value)}
                         onFocus={() => setSearchbarFocused(true)}
                         onBlur={() => setSearchbarFocused(false)}></input>
@@ -150,7 +158,7 @@ export default function ItemList
 
                   <button className='item-list-scroll-button' 
                 onClick={() => scrollList('right')}
-                disabled={showErrorMessage || atListEnd}>→</button>
+                disabled={isErrorMessageShown || atListEnd || !props.areControlsEnabled}>→</button>
 
             </div>
 
@@ -158,17 +166,18 @@ export default function ItemList
     )
 }
 
-type ListStatus = 'READY' | 'LOADING_FULL' | 'LOADING_EMPTY' | 'ERROR'
+type ListStatus = 'READY' | 'LOADING_FULL' | 'LOADING_EMPTY' | 'ERROR' | 'CONTROLS_DISABLED' 
 
-function getListStatus(listEmpty: boolean, loadedFromServer: boolean, errorOccurred: boolean): ListStatus {
-    if (errorOccurred) return 'ERROR'; // If a fatal error has occured, print an error message.
-    if (listEmpty && !loadedFromServer) return 'LOADING_EMPTY'; // If game isn't loaded and cache is empty, display loading message.
-    if (!listEmpty && !loadedFromServer) return 'LOADING_FULL'; // If game isn't loaded but cache is populated, display list with disabled searchbar, cells, & no hover animations.
+function getListStatus(isListEmpty: boolean, areItemsLoadedFromServer: boolean, hasErrorOccurred: boolean, areControlsEnabled: boolean): ListStatus {
+    if (hasErrorOccurred) return 'ERROR'; // If a fatal error has occured, print an error message.
+    if (isListEmpty && !areItemsLoadedFromServer) return 'LOADING_EMPTY'; // If game isn't loaded and cache is empty, display loading message.
+    if (!isListEmpty && !areItemsLoadedFromServer) return 'LOADING_FULL'; // If game isn't loaded but cache is populated, display list with disabled searchbar, cells, & no hover animations.
+    if (!areControlsEnabled) return 'CONTROLS_DISABLED';
     else return 'READY';
 }
 
 function getSearchbarPlaceholder(status: ListStatus): string {
     if (status === 'LOADING_EMPTY' || status === 'LOADING_FULL') return 'Loading, please wait...';
-    if (status === 'ERROR') return 'FATAL ERROR';
+    if (status === 'ERROR' || status === 'CONTROLS_DISABLED') return '';
     else return 'Search item list...';
 }
